@@ -3,6 +3,8 @@
 
 import { Calendar, MapPin, Search, Ticket } from "lucide-react";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -40,13 +42,44 @@ export default function Home() {
     },
   ];
 
+  const categories = [
+    {
+      id: "concerts",
+      title: "Concerts",
+      description: "Rock, Jazz, Classique et plus",
+      image:
+        "https://images.unsplash.com/photo-1501612780327-45045538702b?w=800&auto=format&fit=crop",
+    },
+    {
+      id: "sports",
+      title: "Sports",
+      description: "Football, Tennis, Basketball",
+      image:
+        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&auto=format&fit=crop",
+    },
+    {
+      id: "theatre",
+      title: "Théâtre",
+      description: "Pièces, One-man-show, Opéra",
+      image:
+        "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop",
+    },
+    {
+      id: "festivals",
+      title: "Festivals",
+      description: "Musique, Arts, Culture",
+      image:
+        "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&auto=format&fit=crop",
+    },
+  ];
+
   return (
     <main className="min-h-screen bg-background">
       {/* Hero Section */}
       <section className="relative h-[600px] flex items-center justify-center">
         <div className="absolute inset-0 overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1600&auto=format&fit=crop"
+            src="https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?ixlib=rb-1.2.1&auto=format&fit=crop&w=1950&q=80"
             alt="Hero background"
             className="w-full h-full object-cover"
           />
@@ -55,10 +88,12 @@ export default function Home() {
 
         <div className="relative z-10 max-w-4xl mx-auto text-center px-4">
           <h1 className="text-5xl font-bold text-white mb-6">
-            Discover Amazing Events Near You
+            Vos événements préférés,
+            <br />
+            en un clic
           </h1>
           <p className="text-xl text-gray-200 mb-8">
-            Book tickets for the most exciting events in your city
+            Découvrez et réservez des billets pour les meilleurs événements
           </p>
 
           {/* Search Bar */}
@@ -66,7 +101,7 @@ export default function Home() {
             <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
             <input
               type="text"
-              placeholder="Search for events..."
+              placeholder="Découvrir les événements..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-12 pr-4 py-4 rounded-full bg-white/90 backdrop-blur-sm text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary"
@@ -77,21 +112,24 @@ export default function Home() {
 
       {/* Upcoming Events Section */}
       <section className="max-w-7xl mx-auto px-4 py-16">
-        <h2 className="text-3xl font-bold mb-8">Upcoming Events</h2>
+        <h2 className="text-3xl font-bold mb-8">Événements en vedette</h2>
 
         {/* Filters */}
         <div className="flex flex-wrap gap-4 mb-8">
           <button className="px-4 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition">
-            All Events
+            Tous les evenements
           </button>
           <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Music
+            Musique
           </button>
           <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Technology
+            Technologie
           </button>
           <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Food
+            Festivale
+          </button>
+          <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
+            Sport
           </button>
         </div>
 
@@ -125,12 +163,50 @@ export default function Home() {
                     {event.availableTickets} tickets left
                   </span>
                   <button className="px-4 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition">
-                    Book Now
+                    <Link href="/reservation">Réserver maintenant</Link>
                   </button>
                 </div>
               </div>
             </div>
           ))}
+        </div>
+        <div className="max-w-7xl mx-auto px-4 py-16">
+          <div className="container">
+            <h2 className="text-3xl font-bold mb-8">Catégories populaires</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {categories.map((category) => (
+                <Link
+                  key={category.id}
+                  href={`/events?category=${category.id}`}
+                  className="group relative overflow-hidden rounded-lg aspect-[4/3]"
+                >
+                  <img
+                    src={category.image}
+                    alt={category.title}
+                    className="absolute inset-0 w-full h-full object-cover transition-transform group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-black/40 group-hover:bg-black/50 transition-colors" />
+                  <div className="absolute inset-0 p-6 flex flex-col justify-end">
+                    <h3 className="text-xl font-bold text-white mb-2">
+                      {category.title}
+                    </h3>
+                    <p className="text-white/90">{category.description}</p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div className="container py-16">
+          <div className="max-w-2xl mx-auto text-center">
+            <h2 className="text-3xl font-bold mb-4">
+              Restez informé des nouveaux événements
+            </h2>
+            <p className="text-muted-foreground mb-8">
+              Inscrivez-vous à notre newsletter pour recevoir les dernières
+              actualités et offres exclusives
+            </p>
+          </div>
         </div>
       </section>
     </main>
