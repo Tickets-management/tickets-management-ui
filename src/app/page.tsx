@@ -13,7 +13,7 @@ export default function Home() {
     {
       id: 1,
       title: "Summer Music Festival 2024",
-      date: "July 15, 2024",
+      date: "July 15, 2025",
       location: "Central Park, New York",
       image:
         "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop",
@@ -23,7 +23,7 @@ export default function Home() {
     {
       id: 2,
       title: "Tech Conference 2024",
-      date: "August 20, 2024",
+      date: "August 20, 2025",
       location: "Convention Center, San Francisco",
       image:
         "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop",
@@ -33,7 +33,7 @@ export default function Home() {
     {
       id: 3,
       title: "Food & Wine Festival",
-      date: "September 5, 2024",
+      date: "September 5, 2025",
       location: "Waterfront Park, Miami",
       image:
         "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop",
