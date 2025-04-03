@@ -30,14 +30,16 @@ export default function BookingSummary({
   }, 0);
 
   return (
-    <div className="max-w-2xl mx-auto p-6">
-      <h2 className="text-3xl font-bold text-center mb-8">
+    <div className="max-w-3xl mx-auto p-8 bg-white rounded-lg shadow-xl">
+      <h2 className="text-3xl font-semibold text-center mb-8 text-gray-900">
         Récapitulatif de votre réservation
       </h2>
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Détails de la commande</CardTitle>
+      <Card className="mb-6 border border-gray-200 rounded-lg shadow-md hover:shadow-lg transition-all">
+        <CardHeader className="bg-gray-100 py-4 px-6 rounded-t-lg">
+          <CardTitle className="text-xl font-semibold text-gray-800">
+            Détails de la commande
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -48,35 +50,42 @@ export default function BookingSummary({
               return (
                 <div
                   key={booking.ticketType}
-                  className="flex justify-between items-center py-2 border-b"
+                  className="flex justify-between items-center py-3 border-b border-gray-200"
                 >
                   <div>
-                    <p className="font-medium">{ticket.name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="font-medium text-gray-800">{ticket.name}</p>
+                    <p className="text-sm text-gray-600">
                       {booking.quantity} x {ticket.price}€
                     </p>
                   </div>
-                  <p className="font-bold">
+                  <p className="font-bold text-gray-900">
                     {ticket.price * booking.quantity}€
                   </p>
                 </div>
               );
             })}
 
-            <div className="flex justify-between items-center pt-4">
-              <p className="font-bold">Total</p>
-              <p className="text-2xl font-bold">{totalAmount}€</p>
+            <div className="flex justify-between items-center pt-6 border-t border-gray-200">
+              <p className="font-bold text-gray-900">Total</p>
+              <p className="text-2xl font-bold text-primary">{totalAmount}€</p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      <div className="flex justify-between gap-4">
-        <Button variant="outline" onClick={onBack}>
+      <div className="flex justify-between gap-6 mt-8">
+        <Button
+          variant="outline"
+          onClick={onBack}
+          className="w-full sm:w-auto py-3 px-6 text-sm font-medium bg-gray-100 border border-gray-300 text-gray-700 hover:bg-gray-200 transition-colors rounded-full"
+        >
           <ArrowLeft className="mr-2 h-4 w-4" />
           Modifier
         </Button>
-        <Button onClick={onConfirm}>
+        <Button
+          onClick={onConfirm}
+          className="w-full sm:w-auto py-3 px-6 text-sm font-medium bg-primary text-white hover:bg-primary/90 transition duration-300 rounded-full"
+        >
           <Check className="mr-2 h-4 w-4" />
           Confirmer la réservation
         </Button>
