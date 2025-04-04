@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
+import axios from "axios";
 
 export default function Register() {
   const router = useRouter();
@@ -13,12 +14,32 @@ export default function Register() {
     password: "",
     confirmPassword: "",
   });
+  const [error, setError] = useState(""); // État pour l'erreur
+  const [loading, setLoading] = useState(false); // État pour gérer le loading
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement registration logic
-    console.log("Registration attempt:", formData);
-    router.push("/dashboard");
+    setLoading(true);
+    setError("");
+
+    if (formData.password !== formData.confirmPassword) {
+      setError("Les mots de passe ne correspondent pas.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      const response = await axios.post("http://localhost:8080/users/signup", formData);
+
+      console.log("Utilisateur créé:", response.data);
+
+      router.push("/login");
+    } catch (err: any) {
+      setError(err.response?.data || "Une erreur est survenue, veuillez réessayer.");
+      console.error("Erreur lors de l'inscription:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -28,6 +49,8 @@ export default function Register() {
           <h2 className="text-2xl font-bold text-center mb-8">
             Créer un compte
           </h2>
+
+          {error && <p className="text-red-500 text-center">{error}</p>} {/* Affichage des erreurs */}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
@@ -48,7 +71,7 @@ export default function Register() {
 
             <div>
               <label htmlFor="email" className="block text-sm font-medium mb-2">
-                Adress e-mail
+                Adresse e-mail
               </label>
               <input
                 id="email"
@@ -63,10 +86,7 @@ export default function Register() {
             </div>
 
             <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium mb-2"
-              >
+              <label htmlFor="password" className="block text-sm font-medium mb-2">
                 Mot de passe
               </label>
               <div className="relative">
@@ -99,7 +119,7 @@ export default function Register() {
                 htmlFor="confirmPassword"
                 className="block text-sm font-medium mb-2"
               >
-                confirmer le mot de passe
+                Confirmer le mot de passe
               </label>
               <input
                 id="confirmPassword"
@@ -116,8 +136,9 @@ export default function Register() {
             <button
               type="submit"
               className="w-full py-3 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
+              disabled={loading}
             >
-              Créer un compte
+              {loading ? "Création..." : "Créer un compte"}
             </button>
           </form>
 
