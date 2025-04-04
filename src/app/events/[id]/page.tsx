@@ -1,55 +1,75 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Calendar, MapPin, Users, Ticket } from "lucide-react";
+import axios from "axios";
+
+type TicketType = {
+  id: number;
+  name: string;
+  price: number;
+  availableQuantity: number;
+  perks: string[];
+};
+
+type EventDetail = {
+  eventId: number;
+  title: string;
+  description: string;
+  date: string;
+  time: string;
+  location: string;
+  image: string;
+  organizer: string;
+  ticketTypes: TicketType[];
+};
 
 export default function EventDetails({ params }: { params: { id: string } }) {
-  const [selectedTicketType, setSelectedTicketType] = useState("standard");
+  const [event, setEvent] = useState<EventDetail | null>(null);
+  const [selectedTicketType, setSelectedTicketType] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
 
-  const event = {
-    id: params.id,
-    title: "Summer Music Festival 2024",
-    description:
-      "Join us for an unforgettable summer music experience featuring top artists from around the world. Enjoy live performances, food vendors, and amazing atmosphere.",
-    date: "July 15, 2024",
-    time: "2:00 PM",
-    location: "Central Park, New York",
-    image:
-      "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop",
-    organizer: "EventPro Productions",
-    ticketTypes: [
-      {
-        id: "vip",
-        name: "VIP",
-        price: 299.99,
-        available: 50,
-        perks: [
-          "Premium viewing area",
-          "Exclusive lounge access",
-          "Meet & Greet",
-        ],
-      },
-      {
-        id: "standard",
-        name: "Standard",
-        price: 99.99,
-        available: 200,
-        perks: ["General admission", "Access to food vendors"],
-      },
-      {
-        id: "early-bird",
-        name: "Early Bird",
-        price: 79.99,
-        available: 0,
-        perks: ["General admission", "Limited time offer"],
-      },
-    ],
-  };
+  useEffect(() => {
+    const fetchEvent = async () => {
+      try {
+        const response = await axios.get(`http://localhost:8080/events/event/${params.id}`);
+        const data = response.data;
 
-  const selectedType = event.ticketTypes.find(
-    (t) => t.id === selectedTicketType
-  );
+        const formattedEvent: EventDetail = {
+          eventId: data.eventId,
+          title: data.title,
+          description: data.description,
+          date: data.date,
+          time: data.time.slice(0, 5),
+          location: data.location,
+          image: data.images?.[0]?.imageUrl || "",
+          organizer: data.id_organizer?.name || "",
+          ticketTypes: data.ticket.map((t: any) => ({
+            id: t.id,
+            name: t.name,
+            price: t.price,
+            availableQuantity: t.availableQuantity,
+            perks: t.perks || [], // si ton backend ne fournit pas `perks`, tu peux en générer à partir du type de billet
+          })),
+        };
+
+        setEvent(formattedEvent);
+        if (formattedEvent.ticketTypes.length > 0) {
+          setSelectedTicketType(formattedEvent.ticketTypes[0].id);
+        }
+      } catch (error) {
+        console.error("Erreur lors de la récupération de l'événement :", error);
+      }
+    };
+
+    fetchEvent();
+  }, [params.id]);
+
+  if (!event) {
+    return <div className="min-h-screen flex justify-center items-center">Chargement...</div>;
+  }
+
+  const selectedType = event.ticketTypes.find((t) => t.id === selectedTicketType);
   const total = selectedType ? selectedType.price * quantity : 0;
 
   return (
@@ -64,14 +84,12 @@ export default function EventDetails({ params }: { params: { id: string } }) {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-8">
-            <h1 className="text-4xl font-bold text-white mb-4">
-              {event.title}
-            </h1>
+            <h1 className="text-4xl font-bold text-white mb-4">{event.title}</h1>
             <div className="flex items-center space-x-6 text-white">
               <div className="flex items-center">
                 <Calendar className="w-5 h-5 mr-2" />
                 <span>
-                  {event.date} at {event.time}
+                  {event.date} à {event.time}
                 </span>
               </div>
               <div className="flex items-center">
@@ -80,7 +98,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
               </div>
               <div className="flex items-center">
                 <Users className="w-5 h-5 mr-2" />
-                <span>By {event.organizer}</span>
+                <span>Par {event.organizer}</span>
               </div>
             </div>
           </div>
@@ -90,7 +108,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
           {/* Event Details */}
           <div className="lg:col-span-2">
             <div className="bg-card rounded-lg p-6 mb-8">
-              <h2 className="text-2xl font-semibold mb-4">About This Event</h2>
+              <h2 className="text-2xl font-semibold mb-4">À propos de l’événement</h2>
               <p className="text-muted-foreground">{event.description}</p>
             </div>
           </div>
@@ -98,7 +116,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
           {/* Ticket Selection */}
           <div className="lg:col-span-1">
             <div className="bg-card rounded-lg p-6 sticky top-24">
-              <h2 className="text-2xl font-semibold mb-6">Select Tickets</h2>
+              <h2 className="text-2xl font-semibold mb-6">Sélectionner un billet</h2>
 
               <div className="space-y-4 mb-6">
                 {event.ticketTypes.map((type) => (
@@ -108,32 +126,24 @@ export default function EventDetails({ params }: { params: { id: string } }) {
                       selectedTicketType === type.id
                         ? "border-primary bg-primary/5"
                         : "border-border hover:border-primary/50"
-                    } ${
-                      type.available === 0
-                        ? "opacity-50 cursor-not-allowed"
-                        : ""
-                    }`}
-                    onClick={() =>
-                      type.available > 0 && setSelectedTicketType(type.id)
-                    }
+                    } ${type.availableQuantity === 0 ? "opacity-50 cursor-not-allowed" : ""}`}
+                    onClick={() => type.availableQuantity > 0 && setSelectedTicketType(type.id)}
                   >
                     <div className="flex justify-between items-start mb-2">
                       <div>
                         <h3 className="font-semibold">{type.name}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          ${type.price}
-                        </p>
+                        <p className="text-sm text-muted-foreground">${type.price}</p>
                       </div>
                       <div className="text-right">
                         <span className="text-sm text-muted-foreground">
-                          {type.available > 0
-                            ? `${type.available} available`
-                            : "Sold Out"}
+                          {type.availableQuantity > 0
+                            ? `${type.availableQuantity} disponibles`
+                            : "Épuisé"}
                         </span>
                       </div>
                     </div>
                     <ul className="text-sm text-muted-foreground">
-                      {type.perks.map((perk, index) => (
+                      {(type.perks.length ? type.perks : ["Accès standard"]).map((perk, index) => (
                         <li key={index} className="flex items-center">
                           <Ticket className="w-4 h-4 mr-2" />
                           {perk}
@@ -145,9 +155,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
               </div>
 
               <div className="mb-6">
-                <label className="block text-sm font-medium mb-2">
-                  Quantity
-                </label>
+                <label className="block text-sm font-medium mb-2">Quantité</label>
                 <select
                   value={quantity}
                   onChange={(e) => setQuantity(Number(e.target.value))}
@@ -155,7 +163,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
                 >
                   {[1, 2, 3, 4, 5].map((num) => (
                     <option key={num} value={num}>
-                      {num} {num === 1 ? "ticket" : "tickets"}
+                      {num} {num === 1 ? "billet" : "billets"}
                     </option>
                   ))}
                 </select>
@@ -169,10 +177,10 @@ export default function EventDetails({ params }: { params: { id: string } }) {
               <button
                 className="w-full py-3 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
                 onClick={() =>
-                  alert("Booking functionality will be implemented!")
+                  alert(`Réservation de ${quantity} billet(s) "${selectedType?.name}" !`)
                 }
               >
-                Book Now
+                Réserver maintenant
               </button>
             </div>
           </div>
