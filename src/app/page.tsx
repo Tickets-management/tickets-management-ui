@@ -1,75 +1,67 @@
-// app/page.tsx
 "use client";
 
 import { Calendar, MapPin, Search, Ticket } from "lucide-react";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import axios from "axios";
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
+  const [allEvents, setAllEvents] = useState([]);
+  const [upcomingEvents, setUpcomingEvents] = useState([]);
 
-  const upcomingEvents = [
-    {
-      id: 1,
-      title: "Summer Music Festival 2024",
-      date: "July 15, 2025",
-      location: "Central Park, New York",
-      image:
-        "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop",
-      category: "Music",
-      availableTickets: 150,
-    },
-    {
-      id: 2,
-      title: "Tech Conference 2024",
-      date: "August 20, 2025",
-      location: "Convention Center, San Francisco",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop",
-      category: "Technology",
-      availableTickets: 200,
-    },
-    {
-      id: 3,
-      title: "Food & Wine Festival",
-      date: "September 5, 2025",
-      location: "Waterfront Park, Miami",
-      image:
-        "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop",
-      category: "Food",
-      availableTickets: 100,
-    },
-  ];
+  // Fonction pour normaliser le texte (sans accents ni casse)
+  const normalizeText = (text: string) =>
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        const res = await axios.get("http://localhost:8080/events/status?status=Published");
+        setAllEvents(res.data.content);
+        setUpcomingEvents(res.data.content);
+      } catch (error) {
+        console.error("Erreur lors du chargement des événements :", error);
+      }
+    };
+
+    fetchEvents();
+  }, []);
+
+  // Filtrage en temps réel
+  useEffect(() => {
+    const query = normalizeText(searchQuery);
+    const filtered = allEvents.filter((event) =>
+      normalizeText(event.title).includes(query) ||
+      normalizeText(event.location).includes(query)
+    );
+    setUpcomingEvents(filtered);
+  }, [searchQuery, allEvents]);
 
   const categories = [
     {
       id: "concerts",
       title: "Concerts",
       description: "Rock, Jazz, Classique et plus",
-      image:
-        "https://images.unsplash.com/photo-1501612780327-45045538702b?w=800&auto=format&fit=crop",
+      image: "https://images.unsplash.com/photo-1501612780327-45045538702b?w=800&auto=format&fit=crop",
     },
     {
       id: "sports",
       title: "Sports",
       description: "Football, Tennis, Basketball",
-      image:
-        "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&auto=format&fit=crop",
+      image: "https://images.unsplash.com/photo-1522778119026-d647f0596c20?w=800&auto=format&fit=crop",
     },
     {
       id: "theatre",
       title: "Théâtre",
       description: "Pièces, One-man-show, Opéra",
-      image:
-        "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop",
+      image: "https://images.unsplash.com/photo-1507676184212-d03ab07a01bf?w=800&auto=format&fit=crop",
     },
     {
       id: "festivals",
       title: "Festivals",
       description: "Musique, Arts, Culture",
-      image:
-        "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&auto=format&fit=crop",
+      image: "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=800&auto=format&fit=crop",
     },
   ];
 
@@ -114,62 +106,60 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-4 py-16">
         <h2 className="text-3xl font-bold mb-8">Événements en vedette</h2>
 
-        {/* Filters */}
-        <div className="flex flex-wrap gap-4 mb-8">
-          <button className="px-4 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition">
-            Tous les evenements
-          </button>
-          <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Musique
-          </button>
-          <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Technologie
-          </button>
-          <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Festivale
-          </button>
-          <button className="px-4 py-2 rounded-full bg-secondary text-secondary-foreground hover:bg-secondary/90 transition">
-            Sport
-          </button>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {upcomingEvents.map((event) => {
+            const imageUrl = event.images?.[0]?.imageUrl ?? "/default-event.jpg";
+            const totalAvailableTickets = event.ticket?.reduce(
+              (sum, t) => sum + (t.availableQuantity ?? 0),
+              0
+            );
+
+            return (
+              <div
+                key={event.eventId}
+                className="group bg-card rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition"
+              >
+                <div className="relative h-48">
+                  <img
+                    src={imageUrl}
+                    alt={event.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+                <div className="p-6">
+                  <h3 className="text-xl font-semibold mb-2">{event.title}</h3>
+                  <div className="flex items-center text-muted-foreground mb-2">
+                    <Calendar className="w-4 h-4 mr-2" />
+                    <span>
+                      {new Date(event.date).toLocaleDateString("fr-FR", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex items-center text-muted-foreground mb-4">
+                    <MapPin className="w-4 h-4 mr-2" />
+                    <span>{event.location}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center text-sm">
+                      <Ticket className="w-4 h-4 mr-1" />
+                      {totalAvailableTickets} tickets restants
+                    </span>
+                    <Link href={`/reservation?eventId=${event.eventId}`}>
+                      <button className="px-4 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition">
+                        Réserver maintenant
+                      </button>
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
-        {/* Events Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {upcomingEvents.map((event) => (
-            <div
-              key={event.id}
-              className="group bg-card rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition"
-            >
-              <div className="relative h-48">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                />
-              </div>
-              <div className="p-6">
-                <h3 className="text-xl font-semibold mb-2">{event.title}</h3>
-                <div className="flex items-center text-muted-foreground mb-2">
-                  <Calendar className="w-4 h-4 mr-2" />
-                  <span>{event.date}</span>
-                </div>
-                <div className="flex items-center text-muted-foreground mb-4">
-                  <MapPin className="w-4 h-4 mr-2" />
-                  <span>{event.location}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="flex items-center text-sm">
-                    <Ticket className="w-4 h-4 mr-1" />
-                    {event.availableTickets} tickets left
-                  </span>
-                  <button className="px-4 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition">
-                    <Link href="/reservation">Réserver maintenant</Link>
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        {/* Catégories */}
         <div className="max-w-7xl mx-auto px-4 py-16">
           <div className="container">
             <h2 className="text-3xl font-bold mb-8">Catégories populaires</h2>
@@ -197,14 +187,15 @@ export default function Home() {
             </div>
           </div>
         </div>
+
+        {/* Newsletter */}
         <div className="container py-16">
           <div className="max-w-2xl mx-auto text-center">
             <h2 className="text-3xl font-bold mb-4">
               Restez informé des nouveaux événements
             </h2>
             <p className="text-muted-foreground mb-8">
-              Inscrivez-vous à notre newsletter pour recevoir les dernières
-              actualités et offres exclusives
+              Inscrivez-vous à notre newsletter pour recevoir les dernières actualités et offres exclusives
             </p>
           </div>
         </div>
