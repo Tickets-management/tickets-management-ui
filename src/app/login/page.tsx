@@ -13,26 +13,42 @@ export default function Login() {
   const [formData, setFormData] = useState({
     email: "",
     password: "",
-    username: "", // Ajout du champ nom d'utilisateur
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
-
+  
     try {
-      // TODO: Implement real authentication logic
-      console.log("Login attempt:", formData);
-      setTimeout(() => {
-        setLoading(false);
+      const response = await fetch("http://localhost:8080/users/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          username: formData.email,
+          password: formData.password,
+        }),
+      });
+  
+      const data = await response.text();
+  
+      // Cas où on reçoit un token
+      if (response.ok && data && !data.includes("Invalid")) {
+        localStorage.setItem("token", data); // Stocke le JWT
         router.push("/dashboard");
-      }, 1500);
+      } else {
+        setError("Nom d'utilisateur ou mot de passe invalide");
+      }
     } catch (err) {
+      console.error("Erreur de connexion :", err);
+      setError("Erreur serveur. Veuillez réessayer.");
+    } finally {
       setLoading(false);
-      setError("Invalid email or password");
     }
   };
+  
 
   return (
     <div className="min-h-screen bg-gray-100 flex items-center justify-center px-6">
@@ -63,25 +79,6 @@ export default function Login() {
             />
           </div>
 
-          {/* Ajout du champ Nom d'utilisateur */}
-          <div>
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-gray-600 mb-2"
-            >
-              Nom d'utilisateur
-            </label>
-            <input
-              id="username"
-              type="text"
-              required
-              className="w-full px-4 py-3 rounded-lg border border-gray-300 focus:ring-2 focus:ring-teal-500 focus:outline-none transition duration-200"
-              value={formData.username}
-              onChange={(e) =>
-                setFormData({ ...formData, username: e.target.value })
-              }
-            />
-          </div>
 
           <div>
             <label
