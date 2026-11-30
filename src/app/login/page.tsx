@@ -150,9 +150,9 @@ export default function Login() {
             Se connecter avec Google
           </button>
           <p className="text-center mt-6 text-sm text-gray-600">
-            Vous n'avez pas de compte ?{" "}
+            Vous n’avez pas de compte ?{" "}
             <a href="/register" className="text-teal-500 hover:underline">
-              S'inscrire
+              S’inscrire
             </a>
           </p>
         </div>

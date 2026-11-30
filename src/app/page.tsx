@@ -5,10 +5,18 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import axios from "axios";
 
+interface HomeEvent {
+  eventId: number;
+  title: string;
+  location: string;
+  date: string;
+  images?: { imageUrl?: string }[];
+  ticket?: { availableQuantity?: number }[];
+}
+
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [allEvents, setAllEvents] = useState([]);
-  const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [allEvents, setAllEvents] = useState<HomeEvent[]>([]);
 
   // Fonction pour normaliser le texte (sans accents ni casse)
   const normalizeText = (text: string) =>
@@ -19,7 +27,6 @@ export default function Home() {
       try {
         const res = await axios.get("http://localhost:8080/events/status?status=Published");
         setAllEvents(res.data.content);
-        setUpcomingEvents(res.data.content);
       } catch (error) {
         console.error("Erreur lors du chargement des événements :", error);
       }
@@ -29,14 +36,12 @@ export default function Home() {
   }, []);
 
   // Filtrage en temps réel
-  useEffect(() => {
-    const query = normalizeText(searchQuery);
-    const filtered = allEvents.filter((event) =>
+  const query = normalizeText(searchQuery);
+  const upcomingEvents = allEvents.filter(
+    (event) =>
       normalizeText(event.title).includes(query) ||
       normalizeText(event.location).includes(query)
-    );
-    setUpcomingEvents(filtered);
-  }, [searchQuery, allEvents]);
+  );
 
   const categories = [
     {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Calendar, MapPin, Users, Ticket } from "lucide-react";
 import axios from "axios";
 
@@ -24,7 +25,17 @@ type EventDetail = {
   ticketTypes: TicketType[];
 };
 
-export default function EventDetails({ params }: { params: { id: string } }) {
+/** Export statique : l'identifiant passe dans l'URL (/events/detail?id=12) plutôt que dans le chemin. */
+export default function EventDetailsPage() {
+  return (
+    <Suspense>
+      <EventDetails />
+    </Suspense>
+  );
+}
+
+function EventDetails() {
+  const id = useSearchParams().get("id");
   const [event, setEvent] = useState<EventDetail | null>(null);
   const [selectedTicketType, setSelectedTicketType] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -32,7 +43,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
   useEffect(() => {
     const fetchEvent = async () => {
       try {
-        const response = await axios.get(`http://localhost:8080/events/event/${params.id}`);
+        const response = await axios.get(`http://localhost:8080/events/event/${id}`);
         const data = response.data;
 
         const formattedEvent: EventDetail = {
@@ -44,7 +55,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
           location: data.location,
           image: data.images?.[0]?.imageUrl || "",
           organizer: data.id_organizer?.name || "",
-          ticketTypes: data.ticket.map((t: any) => ({
+          ticketTypes: data.ticket.map((t: TicketType & { perks?: string[] }) => ({
             id: t.id,
             name: t.name,
             price: t.price,
@@ -63,7 +74,7 @@ export default function EventDetails({ params }: { params: { id: string } }) {
     };
 
     fetchEvent();
-  }, [params.id]);
+  }, [id]);
 
   if (!event) {
     return <div className="min-h-screen flex justify-center items-center">Chargement...</div>;

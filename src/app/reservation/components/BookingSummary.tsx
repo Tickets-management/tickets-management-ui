@@ -1,13 +1,13 @@
 "use client";
 
-import { Button } from "@/src/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-} from "@/src/components/ui/card";
+} from "@/components/ui/card";
 import { Booking, TicketType } from "../types";
 import { Check, ArrowLeft } from "lucide-react";
 

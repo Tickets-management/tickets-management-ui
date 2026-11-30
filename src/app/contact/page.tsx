@@ -24,8 +24,8 @@ export default function Contact() {
         <div className="text-center mb-12">
           <h1 className="text-4xl font-bold mb-4">Contactez-nous</h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            Vous avez des questions ou besoin d'assistance ? Nous sommes là pour
-            vous aider. Contactez-nous via l'un des canaux ci-dessous.
+            Vous avez des questions ou besoin d’assistance ? Nous sommes là pour
+            vous aider. Contactez-nous via l’un des canaux ci-dessous.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export default function Contact() {
 
             <div className="bg-card rounded-lg p-8">
               <h2 className="text-2xl font-semibold mb-6">
-                Heures d'ouverture
+                Heures d’ouverture
               </h2>
               <div className="space-y-3">
                 <div className="flex justify-between">

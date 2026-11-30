@@ -34,8 +34,8 @@ export default function Register() {
       console.log("Utilisateur créé:", response.data);
 
       router.push("/login");
-    } catch (err: any) {
-      setError(err.response?.data || "Une erreur est survenue, veuillez réessayer.");
+    } catch (err) {
+      setError((axios.isAxiosError(err) && err.response?.data) || "Une erreur est survenue, veuillez réessayer.");
       console.error("Erreur lors de l'inscription:", err);
     } finally {
       setLoading(false);

@@ -1,4 +1,4 @@
-import { Facebook, Twitter, Instagram, Youtube } from "lucide-react";
+import { Globe, Mail, Camera, Video } from "lucide-react";
 import Link from "next/link";
 
 export function Footer() {
@@ -18,25 +18,25 @@ export function Footer() {
                 href="#"
                 className="text-muted-foreground hover:text-primary transition"
               >
-                <Facebook className="w-5 h-5" />
+                <Globe className="w-5 h-5" />
               </a>
               <a
                 href="#"
                 className="text-muted-foreground hover:text-primary transition"
               >
-                <Twitter className="w-5 h-5" />
+                <Mail className="w-5 h-5" />
               </a>
               <a
                 href="#"
                 className="text-muted-foreground hover:text-primary transition"
               >
-                <Instagram className="w-5 h-5" />
+                <Camera className="w-5 h-5" />
               </a>
               <a
                 href="#"
                 className="text-muted-foreground hover:text-primary transition"
               >
-                <Youtube className="w-5 h-5" />
+                <Video className="w-5 h-5" />
               </a>
             </div>
           </div>

@@ -36,13 +36,20 @@ export default function Events() {
     const fetchEvents = async () => {
       try {
         const response = await axios.get("http://localhost:8080/events/event/paginate"); // adapte l’URL selon ton backend
-        const realEvents: EventData[] = response.data.content.map((event: any) => {
-          const cheapestTicket = event.ticket.reduce((min: any, current: any) =>
+        type ApiTicket = { price: number; availableQuantity: number };
+        type ApiEvent = Omit<EventData, "id" | "time"> & {
+          eventId: number;
+          time: string;
+          images?: { imageUrl?: string }[];
+          ticket: ApiTicket[];
+        };
+        const realEvents: EventData[] = response.data.content.map((event: ApiEvent) => {
+          const cheapestTicket = event.ticket.reduce((min: ApiTicket, current: ApiTicket) =>
             current.price < min.price ? current : min,
           event.ticket[0]);
 
           const totalAvailableTickets = event.ticket.reduce(
-            (sum: number, ticket: any) => sum + ticket.availableQuantity,
+            (sum: number, ticket: ApiTicket) => sum + ticket.availableQuantity,
             0
           );
 
@@ -166,7 +173,7 @@ export default function Events() {
                 {/* Reservation Button */}
                 <div className="mt-4">
                   <Link
-                    href={`/reservation/${event.id}`}
+                    href={`/reservation?eventId=${event.id}`}
                     className="px-6 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
                   >
                     Réserver maintenant
@@ -174,7 +181,7 @@ export default function Events() {
                 </div>
                 <div className="mt-4">
                 <Link
-                    href={`/events/${event.id}`} // Lien dynamique
+                    href={`/events/detail?id=${event.id}`} // Lien dynamique
                     className="px-6 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
                   >
                     Voir les détails

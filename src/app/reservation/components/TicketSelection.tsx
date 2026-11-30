@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/src/components/ui/button";
+import { Button } from "@/components/ui/button";
 
 import {
   Card,
@@ -10,8 +10,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/src/components/ui/card";
-import { Input } from "@/src/components/ui/input";
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Ticket } from "lucide-react";
 import { TicketType, Booking } from "../types";
 
@@ -41,7 +41,7 @@ export default function TicketSelection({
 
   const handleSubmit = () => {
     const bookings = Object.entries(quantities)
-      .filter(([_, quantity]) => quantity > 0)
+      .filter(([, quantity]) => quantity > 0)
       .map(([ticketId, quantity]) => ({
         ticketType: ticketId,
         quantity,
