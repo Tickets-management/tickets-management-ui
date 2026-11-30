@@ -1,196 +1,168 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Calendar, MapPin, Search, Ticket } from "lucide-react";
-import Link from "next/link";
-import axios from "axios";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { CalendarX, Search } from "lucide-react";
+import { EventCard } from "@/components/EventCard";
+import { Button, EmptyState, ErrorState, Loading } from "@/components/ui";
+import { useApi } from "@/hooks/useApi";
+import { loadCatalog } from "@/lib/catalog";
+import { cityOf, normalize, today } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-type EventData = {
-  id: number;
-  title: string;
-  date: string;
-  location: string;
-  image: string;
-  category: string;
-  price: number;
-  availableTickets: number;
-};
+type Period = "upcoming" | "past" | "all";
+type SortKey = "date" | "price";
 
-export default function Events() {
-  const [events, setEvents] = useState<EventData[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [loading, setLoading] = useState(true);
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "upcoming", label: "À venir" },
+  { value: "past", label: "Passés" },
+  { value: "all", label: "Tous" },
+];
 
-  const categories = [
-    "all",
-    "Music",
-    "Technology",
-    "Food",
-    "Art",
-    "Entertainment",
-    "Sports",
-  ];
+const selectClass =
+  "h-11 rounded-2xl border bg-card px-3 text-sm font-medium text-ink focus:border-brand focus:outline-none";
 
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        const response = await axios.get("http://localhost:8080/events/event/paginate"); // adapte l’URL selon ton backend
-        type ApiTicket = { price: number; availableQuantity: number };
-        type ApiEvent = Omit<EventData, "id" | "time"> & {
-          eventId: number;
-          time: string;
-          images?: { imageUrl?: string }[];
-          ticket: ApiTicket[];
-        };
-        const realEvents: EventData[] = response.data.content.map((event: ApiEvent) => {
-          const cheapestTicket = event.ticket.reduce((min: ApiTicket, current: ApiTicket) =>
-            current.price < min.price ? current : min,
-          event.ticket[0]);
+export default function EventsPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <EventsCatalog />
+    </Suspense>
+  );
+}
 
-          const totalAvailableTickets = event.ticket.reduce(
-            (sum: number, ticket: ApiTicket) => sum + ticket.availableQuantity,
-            0
-          );
+function EventsCatalog() {
+  const { data: events, error, loading, reload } = useApi("catalog", loadCatalog);
+  const [query, setQuery] = useState(useSearchParams().get("q") ?? "");
+  const [city, setCity] = useState("");
+  const [period, setPeriod] = useState<Period>("upcoming");
+  const [sort, setSort] = useState<SortKey>("date");
 
-          return {
-            id: event.eventId,
-            title: event.title,
-            date: `${event.date} ${event.time.slice(0, 5)}`,
-            location: event.location,
-            image: event.images?.[0]?.imageUrl || "https://via.placeholder.com/400",
-            category: "unknown", // remplace si ta base fournit une catégorie
-            price: cheapestTicket.price,
-            availableTickets: totalAvailableTickets,
-          };
-        });
+  const day = today();
+  const cities = [...new Set((events ?? []).map((event) => cityOf(event.location)))].sort((a, b) =>
+    a.localeCompare(b, "fr"),
+  );
+  const words = normalize(query).split(/\s+/).filter(Boolean);
 
-        setEvents(realEvents);
-      } catch (error) {
-        console.error("Erreur lors du chargement des événements :", error);
-      } finally {
-        setLoading(false);
+  const visible = (events ?? [])
+    .filter((event) => {
+      const text = normalize(`${event.title} ${event.location} ${event.description ?? ""}`);
+      return (
+        words.every((word) => text.includes(word)) &&
+        (!city || cityOf(event.location) === city) &&
+        (period === "all" || (period === "upcoming" ? event.date >= day : event.date < day))
+      );
+    })
+    .sort((a, b) => {
+      if (sort === "price") {
+        return (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity);
       }
-    };
+      // les événements passés : du plus récent au plus ancien
+      const byDate = a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
+      return period === "past" ? -byDate : byDate;
+    });
 
-    fetchEvents();
-  }, []);
-
-  const filteredEvents = events.filter((event) => {
-    const matchesSearch =
-      event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.location.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || event.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-xl">
-        Chargement des événements...
-      </div>
-    );
-  }
+  const filtered = Boolean(query || city || period !== "upcoming");
+  const reset = () => {
+    setQuery("");
+    setCity("");
+    setPeriod("upcoming");
+  };
 
   return (
-    <div className="min-h-screen bg-background py-12">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="mb-12">
-          <h1 className="text-4xl font-bold mb-4">Découvrir des événements</h1>
-          <p className="text-muted-foreground text-lg">
-            Trouvez et réservez des billets pour les événements les plus
-            excitants près de chez vous.
-          </p>
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-3xl font-bold md:text-4xl">Événements</h1>
+      <p className="mt-2 text-muted">Trouvez votre prochaine sortie et réservez vos billets en ligne.</p>
+
+      <div className="mt-8 flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-card lg:flex-row lg:items-center">
+        <div className="flex h-11 flex-1 items-center gap-2 rounded-2xl border px-3 focus-within:border-brand">
+          <Search className="size-4 shrink-0 text-muted" aria-hidden />
+          <label htmlFor="events-search" className="sr-only">
+            Rechercher
+          </label>
+          <input
+            id="events-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Titre, lieu, description…"
+            className="h-full w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+          />
         </div>
 
-        {/* Search and Filters */}
-        <div className="mb-8 space-y-6">
-          <div className="relative max-w-2xl">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Recherchez des événements par title ou par lieu..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-full border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="sr-only" htmlFor="events-city">
+            Ville
+          </label>
+          <select id="events-city" value={city} onChange={(event) => setCity(event.target.value)} className={selectClass}>
+            <option value="">Toutes les villes</option>
+            {cities.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
 
-          <div className="flex flex-wrap gap-3">
-            {categories.map((category) => (
+          <label className="sr-only" htmlFor="events-sort">
+            Trier par
+          </label>
+          <select
+            id="events-sort"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortKey)}
+            className={selectClass}
+          >
+            <option value="date">Trier par date</option>
+            <option value="price">Prix croissant</option>
+          </select>
+
+          <div role="group" aria-label="Période" className="flex rounded-2xl bg-raised p-1">
+            {PERIODS.map(({ value, label }) => (
               <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-full transition ${
-                  selectedCategory === category
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                }`}
+                key={value}
+                type="button"
+                aria-pressed={period === value}
+                onClick={() => setPeriod(value)}
+                className={cn(
+                  "rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors",
+                  period === value ? "bg-card text-brand shadow-sm" : "text-muted hover:text-ink",
+                )}
               >
-                {category.charAt(0).toUpperCase() + category.slice(1)}
+                {label}
               </button>
             ))}
           </div>
         </div>
+      </div>
 
-        {/* Events Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredEvents.map((event) => (
-            <div
-              key={event.id}
-              className="group bg-card rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition cursor-pointer"
-            >
-              <div className="relative h-48">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                />
-                <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-                  ${event.price}
-                </div>
+      <div className="mt-8">
+        {loading && !events && <Loading label="Chargement des événements…" />}
+        {error && <ErrorState message={error} onRetry={reload} />}
+        {events && (
+          <>
+            <p className="mb-4 text-sm text-muted" aria-live="polite">
+              {visible.length} événement{visible.length > 1 ? "s" : ""}
+            </p>
+            {visible.length === 0 ? (
+              <EmptyState
+                icon={<CalendarX className="size-7" aria-hidden />}
+                title="Aucun événement ne correspond"
+                action={
+                  filtered && (
+                    <Button variant="secondary" size="sm" onClick={reset}>
+                      Effacer les filtres
+                    </Button>
+                  )
+                }
+              >
+                Essayez un autre mot-clé, une autre ville ou une autre période.
+              </EmptyState>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((event) => (
+                  <EventCard key={event.eventId} event={event} />
+                ))}
               </div>
-              <div className="p-6">
-                <h3 className="text-xl font-semibold mb-2 group-hover:text-primary transition">
-                  {event.title}
-                </h3>
-                <div className="space-y-2 text-muted-foreground">
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    <span>{event.date}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <MapPin className="w-4 h-4 mr-2" />
-                    <span>{event.location}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Ticket className="w-4 h-4 mr-2" />
-                    <span>{event.availableTickets} Billets disponibles</span>
-                  </div>
-                </div>
-
-                {/* Reservation Button */}
-                <div className="mt-4">
-                  <Link
-                    href={`/reservation?eventId=${event.id}`}
-                    className="px-6 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
-                  >
-                    Réserver maintenant
-                  </Link>
-                </div>
-                <div className="mt-4">
-                <Link
-                    href={`/events/detail?id=${event.id}`} // Lien dynamique
-                    className="px-6 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
-                  >
-                    Voir les détails
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
