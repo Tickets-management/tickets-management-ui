@@ -1,235 +1,168 @@
 "use client";
 
-import { useState } from "react";
-import { Calendar, MapPin, Search, Ticket } from "lucide-react";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { CalendarX, Search } from "lucide-react";
+import { EventCard } from "@/components/EventCard";
+import { Button, EmptyState, ErrorState, Loading } from "@/components/ui";
+import { useApi } from "@/hooks/useApi";
+import { loadCatalog } from "@/lib/catalog";
+import { cityOf, normalize, today } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-export default function Events() {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
+type Period = "upcoming" | "past" | "all";
+type SortKey = "date" | "price";
 
-  const events = [
-    {
-      id: 1,
-      title: "Summer Music Festival 2024",
-      date: "July 15, 2025",
-      location: "Central Park, New York",
-      image:
-        "https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=800&auto=format&fit=crop",
-      category: "Music",
-      price: 299.99,
-      availableTickets: 150,
-    },
-    {
-      id: 2,
-      title: "Tech Conference 2025",
-      date: "August 20, 2024",
-      location: "Convention Center, San Francisco",
-      image:
-        "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=800&auto=format&fit=crop",
-      category: "Technology",
-      price: 99.99,
-      availableTickets: 200,
-    },
-    {
-      id: 3,
-      title: "Food & Wine Festival",
-      date: "September 5, 2025",
-      location: "Waterfront Park, Miami",
-      image:
-        "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop",
-      category: "Food",
-      price: 149.99,
-      availableTickets: 100,
-    },
-    {
-      id: 4,
-      title: "Art Exhibition 2025",
-      date: "October 10, 2025",
-      location: "Modern Art Museum, Chicago",
-      image:
-        "https://images.unsplash.com/photo-1531243269054-5ebf6f34081e?w=800&auto=format&fit=crop",
-      category: "Art",
-      price: 49.99,
-      availableTickets: 300,
-    },
-    {
-      id: 5,
-      title: "Comedy Night Special",
-      date: "November 15, 2025",
-      location: "Laugh Factory, Los Angeles",
-      image:
-        "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?w=800&auto=format&fit=crop",
-      category: "Entertainment",
-      price: 79.99,
-      availableTickets: 250,
-    },
-    {
-      id: 6,
-      title: "Sports Championship",
-      date: "December 20, 2025",
-      location: "Sports Arena, Dallas",
-      image:
-        "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&auto=format&fit=crop",
-      category: "Sports",
-      price: 199.99,
-      availableTickets: 1000,
-    },
-    {
-      id: 7,
-      title: "Manalazy vita Web3",
-      date: "April 10, 2026",
-      location: "Palais de Sport, Antananarivo",
-      image:
-        "https://imagedelivery.net/9bJyCbB5zXavioY-Ay5L6w/ticketplace/image/event/5T52b7BF13e50U064S1Q39724Z8825/w=450,h=600",
-      category: "Music",
-      price: 399.99,
-      availableTickets: 120,
-    },
-    {
-      id: 8,
-      title: "Robotic Contest",
-      date: "May 25, 2025",
-      location: "Technopark, Paris",
-      image:
-        "https://th.bing.com/th/id/OIP.u02CwrzlEZMiBHg9QQcA_gHaE7?w=626&h=417&rs=1&pid=ImgDetMain",
-      category: "Technology",
-      price: 249.99,
-      availableTickets: 50,
-    },
-    {
-      id: 9,
-      title: "La finale",
-      date: "June 15, 2026",
-      location: "Barikadimy sradium, Mada",
-      image:
-        "https://th.bing.com/th?id=OIF.km1uYRieaM4%2fkvrOID5hRQ&w=280&h=180&c=7&r=0&o=5&dpr=1.3&pid=1.7",
-      category: "Sports",
-      price: 499.99,
-      availableTickets: 50000,
-    },
-    {
-      id: 10,
-      title: " Day of Leonard de Vinci",
-      date: "July 20, 2025",
-      location: "Modern Art Museum, New York",
-      image:
-        "https://res.cloudinary.com/dk-find-out/image/upload/q_80,w_1920,f_auto/A-Getty-148277064_oysal9.jpg",
-      category: "Art",
-      price: 59.99,
-      availableTickets: 150,
-    },
-  ];
+const PERIODS: { value: Period; label: string }[] = [
+  { value: "upcoming", label: "À venir" },
+  { value: "past", label: "Passés" },
+  { value: "all", label: "Tous" },
+];
 
-  const categories = [
-    "all",
-    "Music",
-    "Technology",
-    "Food",
-    "Art",
-    "Entertainment",
-    "Sports",
-  ];
+const selectClass =
+  "h-11 rounded-2xl border bg-card px-3 text-sm font-medium text-ink focus:border-brand focus:outline-none";
 
-  const filteredEvents = events.filter((event) => {
-    const matchesSearch =
-      event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.location.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesCategory =
-      selectedCategory === "all" || event.category === selectedCategory;
-    return matchesSearch && matchesCategory;
-  });
+export default function EventsPage() {
+  return (
+    <Suspense fallback={<Loading />}>
+      <EventsCatalog />
+    </Suspense>
+  );
+}
+
+function EventsCatalog() {
+  const { data: events, error, loading, reload } = useApi("catalog", loadCatalog);
+  const [query, setQuery] = useState(useSearchParams().get("q") ?? "");
+  const [city, setCity] = useState("");
+  const [period, setPeriod] = useState<Period>("upcoming");
+  const [sort, setSort] = useState<SortKey>("date");
+
+  const day = today();
+  const cities = [...new Set((events ?? []).map((event) => cityOf(event.location)))].sort((a, b) =>
+    a.localeCompare(b, "fr"),
+  );
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+
+  const visible = (events ?? [])
+    .filter((event) => {
+      const text = normalize(`${event.title} ${event.location} ${event.description ?? ""}`);
+      return (
+        words.every((word) => text.includes(word)) &&
+        (!city || cityOf(event.location) === city) &&
+        (period === "all" || (period === "upcoming" ? event.date >= day : event.date < day))
+      );
+    })
+    .sort((a, b) => {
+      if (sort === "price") {
+        return (a.minPrice ?? Infinity) - (b.minPrice ?? Infinity);
+      }
+      // les événements passés : du plus récent au plus ancien
+      const byDate = a.date.localeCompare(b.date) || a.time.localeCompare(b.time);
+      return period === "past" ? -byDate : byDate;
+    });
+
+  const filtered = Boolean(query || city || period !== "upcoming");
+  const reset = () => {
+    setQuery("");
+    setCity("");
+    setPeriod("upcoming");
+  };
 
   return (
-    <div className="min-h-screen bg-background py-12">
-      <div className="max-w-7xl mx-auto px-4">
-        <div className="mb-12">
-          <h1 className="text-4xl font-bold mb-4">Découvrir des événements</h1>
-          <p className="text-muted-foreground text-lg">
-            Trouvez et réservez des billets pour les événements les plus
-            excitants près de chez vous.
-          </p>
+    <div className="mx-auto max-w-6xl px-4 py-10">
+      <h1 className="text-3xl font-bold md:text-4xl">Événements</h1>
+      <p className="mt-2 text-muted">Trouvez votre prochaine sortie et réservez vos billets en ligne.</p>
+
+      <div className="mt-8 flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-card lg:flex-row lg:items-center">
+        <div className="flex h-11 flex-1 items-center gap-2 rounded-2xl border px-3 focus-within:border-brand">
+          <Search className="size-4 shrink-0 text-muted" aria-hidden />
+          <label htmlFor="events-search" className="sr-only">
+            Rechercher
+          </label>
+          <input
+            id="events-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Titre, lieu, description…"
+            className="h-full w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+          />
         </div>
 
-        {/* Search and Filters */}
-        <div className="mb-8 space-y-6">
-          <div className="relative max-w-2xl">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Recherchez des événements par nom ou par lieu..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 rounded-full border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="sr-only" htmlFor="events-city">
+            Ville
+          </label>
+          <select id="events-city" value={city} onChange={(event) => setCity(event.target.value)} className={selectClass}>
+            <option value="">Toutes les villes</option>
+            {cities.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
 
-          <div className="flex flex-wrap gap-3">
-            {categories.map((category) => (
+          <label className="sr-only" htmlFor="events-sort">
+            Trier par
+          </label>
+          <select
+            id="events-sort"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortKey)}
+            className={selectClass}
+          >
+            <option value="date">Trier par date</option>
+            <option value="price">Prix croissant</option>
+          </select>
+
+          <div role="group" aria-label="Période" className="flex rounded-2xl bg-raised p-1">
+            {PERIODS.map(({ value, label }) => (
               <button
-                key={category}
-                onClick={() => setSelectedCategory(category)}
-                className={`px-4 py-2 rounded-full transition ${
-                  selectedCategory === category
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-secondary text-secondary-foreground hover:bg-secondary/90"
-                }`}
+                key={value}
+                type="button"
+                aria-pressed={period === value}
+                onClick={() => setPeriod(value)}
+                className={cn(
+                  "rounded-xl px-3 py-1.5 text-sm font-semibold transition-colors",
+                  period === value ? "bg-card text-brand shadow-sm" : "text-muted hover:text-ink",
+                )}
               >
-                {category.charAt(0).toUpperCase() + category.slice(1)}
+                {label}
               </button>
             ))}
           </div>
         </div>
+      </div>
 
-        {/* Events Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredEvents.map((event) => (
-            <div
-              key={event.id}
-              className="group bg-card rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition cursor-pointer"
-            >
-              <div className="relative h-48">
-                <img
-                  src={event.image}
-                  alt={event.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                />
-                <div className="absolute top-4 right-4 bg-primary text-primary-foreground px-3 py-1 rounded-full text-sm font-medium">
-                  ${event.price}
-                </div>
+      <div className="mt-8">
+        {loading && !events && <Loading label="Chargement des événements…" />}
+        {error && <ErrorState message={error} onRetry={reload} />}
+        {events && (
+          <>
+            <p className="mb-4 text-sm text-muted" aria-live="polite">
+              {visible.length} événement{visible.length > 1 ? "s" : ""}
+            </p>
+            {visible.length === 0 ? (
+              <EmptyState
+                icon={<CalendarX className="size-7" aria-hidden />}
+                title="Aucun événement ne correspond"
+                action={
+                  filtered && (
+                    <Button variant="secondary" size="sm" onClick={reset}>
+                      Effacer les filtres
+                    </Button>
+                  )
+                }
+              >
+                Essayez un autre mot-clé, une autre ville ou une autre période.
+              </EmptyState>
+            ) : (
+              <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {visible.map((event) => (
+                  <EventCard key={event.eventId} event={event} />
+                ))}
               </div>
-              <div className="p-6">
-                <h3 className="text-xl font-semibold mb-2 group-hover:text-primary transition">
-                  {event.title}
-                </h3>
-                <div className="space-y-2 text-muted-foreground">
-                  <div className="flex items-center">
-                    <Calendar className="w-4 h-4 mr-2" />
-                    <span>{event.date}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <MapPin className="w-4 h-4 mr-2" />
-                    <span>{event.location}</span>
-                  </div>
-                  <div className="flex items-center">
-                    <Ticket className="w-4 h-4 mr-2" />
-                    <span>{event.availableTickets} Billets disponibles</span>
-                  </div>
-                </div>
-
-                {/* Reservation Button */}
-                <div className="mt-4">
-                  <Link
-                    href={`/reservation/${event.id}`}
-                    className="px-6 py-2 rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition"
-                  >
-                    Réserver maintenant
-                  </Link>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </>
+        )}
       </div>
     </div>
   );
